@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TRON钱包生成监控系统</title>
+  <link href="https://cdn.staticfile.net/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.staticfile.net/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    :root {
+      /* 设计系统变量 */
+      --color-background: #f8f9fa;
+      --color-surface: #ffffff;
+      --color-text: #212529;
+      --color-text-secondary: #6c757d;
+      --color-primary: #21808d;
+      --color-primary-hover: #1a6c77;
+      --color-secondary: #e9ecef;
+      --color-border: #dee2e6;
+      --color-card-border: #e9ecef;
+      --color-success: #28a745;
+
+      /* 字体系统 */
+      --font-family-base: "PingFang SC", "Microsoft YaHei", sans-serif;
+      --font-size-sm: 12px;
+      --font-size-base: 14px;
+      --font-size-lg: 16px;
+      --font-size-xl: 18px;
+      --font-size-2xl: 20px;
+      --font-size-3xl: 24px;
+
+      /* 间距系统 */
+      --space-4: 4px;
+      --space-8: 8px;
+      --space-12: 12px;
+      --space-16: 16px;
+      --space-20: 20px;
+      --space-24: 24px;
+      --space-32: 32px;
+
+      /* 圆角系统 */
+      --radius-sm: 6px;
+      --radius-base: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+      --radius-full: 9999px;
+
+      /* 阴影系统 */
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+      --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
+
+      /* 动画 */
+      --duration-fast: 150ms;
+      --duration-normal: 250ms;
+      --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* 基础样式重置 */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: var(--font-family-base);
+      background: var(--color-background);
+      color: var(--color-text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    /* 仪表板头部 */
+    .dashboard-header {
+      background: linear-gradient(135deg, var(--color-primary), #32b8c6);
+      color: white;
+      padding: var(--space-32) 0;
+      margin-bottom: var(--space-32);
+      border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .dashboard-header::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><path fill="rgba(255,255,255,0.05)" d="M0,0 L100,0 L100,100 L0,100 Z" /></svg>');
+      opacity: 0.3;
+    }
+
+    .dashboard-header h1 {
+      font-size: var(--font-size-3xl);
+      font-weight: 600;
+      margin-bottom: var(--space-8);
+    }
+
+    .dashboard-header .lead {
+      font-size: var(--font-size-lg);
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    /* 统计卡片 */
+    .stat-card {
+      background: var(--color-surface);
+      border-radius: var(--radius-xl);
+      padding: var(--space-24);
+      margin-bottom: var(--space-24);
+      box-shadow: var(--shadow-md);
+      transition: all var(--duration-normal) var(--ease-standard);
+      border: 1px solid var(--color-card-border);
+      position: relative;
+      overflow: hidden;
+      height: 100%;
+    }
+
+    .stat-card::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: var(--color-primary);
+    }
+
+    .stat-card:hover {
+      transform: translateY(-5px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .stat-card .icon {
+      font-size: var(--font-size-3xl);
+      margin-bottom: var(--space-16);
+      color: var(--color-primary);
+      opacity: 0.8;
+    }
+
+    .stat-card h3 {
+      font-size: var(--font-size-lg);
+      font-weight: 500;
+      margin-bottom: var(--space-12);
+      color: var(--color-text);
+    }
+
+    .stat-card .value {
+      font-size: var(--font-size-3xl);
+      font-weight: 600;
+      color: var(--color-primary);
+      margin-bottom: var(--space-8);
+    }
+
+    /* 钱包表格 */
+    .wallets-table {
+      background: var(--color-surface);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      border: 1px solid var(--color-card-border);
+    }
+
+    .wallets-table .card-header {
+      background-color: var(--color-primary);
+      color: white;
+      border-bottom: 1px solid var(--color-border);
+      font-weight: 500;
+      padding: var(--space-16);
+    }
+
+    .wallets-table th {
+      background-color: var(--color-primary);
+      color: white;
+      font-weight: 500;
+      padding: var(--space-12) var(--space-16);
+    }
+
+    .wallets-table td {
+      padding: var(--space-12) var(--space-16);
+      vertical-align: middle;
+      font-size: var(--font-size-sm);
+    }
+
+    .wallets-table tr:hover {
+      background-color: rgba(33, 128, 141, 0.05);
+    }
+
+    .address-cell {
+      font-family: 'Consolas', 'Monaco', monospace;
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--color-text);
+    }
+
+    /* 进度条 */
+    .progress-container {
+      height: 6px;
+      background-color: var(--color-secondary);
+      border-radius: var(--radius-full);
+      margin-top: var(--space-12);
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      background: linear-gradient(90deg, var(--color-primary), var(--color-success));
+      height: 100%;
+      border-radius: var(--radius-full);
+      transition: width var(--duration-normal) var(--ease-standard);
+    }
+
+    /* 刷新按钮 */
+    .refresh-btn {
+      background-color: var(--color-primary);
+      border: none;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--duration-normal) var(--ease-standard);
+      box-shadow: var(--shadow-md);
+      color: white;
+      cursor: pointer;
+    }
+
+    .refresh-btn:hover {
+      background-color: var(--color-primary-hover);
+      transform: rotate(180deg) scale(1.1);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .last-updated {
+      font-size: var(--font-size-sm);
+      color: rgba(255, 255, 255, 0.8);
+      margin-top: var(--space-8);
+    }
+
+    /* 空状态 */
+    .empty-state {
+      padding: var(--space-32) 0;
+      text-align: center;
+      color: var(--color-text-secondary);
+    }
+
+    .empty-state i {
+      font-size: var(--font-size-3xl);
+      margin-bottom: var(--space-16);
+      color: var(--color-secondary);
+    }
+
+    /* 运行时间 */
+    .running-time {
+      font-size: var(--font-size-lg);
+      color: var(--color-primary);
+      font-weight: 500;
+    }
+
+    /* 状态指示器 */
+    .status-indicator {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: var(--color-success);
+      margin-right: var(--space-8);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% {
+        transform: scale(0.95);
+        opacity: 1;
+      }
+
+      50% {
+        transform: scale(1.1);
+        opacity: 0.7;
+      }
+
+      100% {
+        transform: scale(0.95);
+        opacity: 1;
+      }
+    }
+
+    /* 徽章 */
+    .badge-success {
+      background-color: var(--color-success);
+    }
+
+    /* 响应式调整 */
+    @media (max-width: 768px) {
+      .stat-card {
+        text-align: center;
+        padding: var(--space-20);
+      }
+
+      .stat-card::after {
+        width: 100%;
+        height: 4px;
+        top: auto;
+        bottom: 0;
+      }
+
+      .address-cell {
+        max-width: 120px;
+      }
+
+      .dashboard-header {
+        padding: var(--space-24) 0;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app">
+    <div class="dashboard-header">
+      <div class="container">
+        <div class="row align-items-center">
+          <div class="col-md-8">
+            <h1>TRON钱包生成监控系统</h1>
+
+          </div>
+          <div class="col-md-4 text-md-end">
+            <div class="d-flex align-items-center justify-content-end">
+              <div class="me-3">
+                <span class="status-indicator"></span>
+                <span class="text-white">运行中</span>
+              </div>
+              <button @click="fetchData" class="btn refresh-btn">
+                <i class="bi bi-arrow-clockwise"></i>
+              </button>
+            </div>
+            <div class="last-updated mt-2">
+              最后更新: {{ lastUpdated || '暂无数据' }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="row">
+        <div class="col-md-4">
+          <div class="stat-card">
+            <div class="icon"><i class="bi bi-wallet2"></i></div>
+            <h3>已生成钱包总数</h3>
+            <div class="value">{{ stats.totalGenerated || 0 }}</div>
+            <div class="progress-container">
+              <div class="progress-bar" :style="{ width: '100%' }"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <div class="stat-card">
+            <div class="icon"><i class="bi bi-speedometer2"></i></div>
+            <h3>运行时间</h3>
+            <div class="running-time">{{ stats.runningTime || '0小时0分钟0秒' }}</div>
+            <div class="progress-container">
+              <div class="progress-bar" :style="{ width: '100%' }"></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="stat-card">
+            <div class="icon"><i class="bi bi-cash-stack"></i></div>
+            <h3>有余额的钱包</h3>
+            <div class="value">{{ stats.totalWithBalance || 0 }}</div>
+            <div class="progress-container">
+              <div class="progress-bar"
+                :style="{ width: stats.totalGenerated ? (stats.totalWithBalance / stats.totalGenerated * 100) + '%' : '0%' }">
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+      </div>
+
+      <div class="row mt-4">
+        <div class="col-12">
+          <div class="card wallets-table">
+            <div class="card-header">
+              <div class="d-flex justify-content-between align-items-center">
+                <h3 class="mb-0"><i class="bi bi-list-check me-2"></i> 已发现的有余额钱包</h3>
+                <span class="badge badge-success">{{ wallets.length }} 个</span>
+              </div>
+            </div>
+            <div class="card-body p-0">
+              <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                  <thead>
+                    <tr>
+                      <th>序号</th>
+                      <th>钱包地址</th>
+                      <th>私钥</th>
+                      <th>助记词</th>
+                      <th>发现时间</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-if="wallets.length === 0">
+                      <td colspan="5" class="empty-state">
+                        <i class="bi bi-wallet"></i>
+                        <p class="mb-0">尚未发现含有余额的钱包</p>
+                      </td>
+                    </tr>
+                    <tr v-for="(wallet, index) in wallets" :key="wallet.address">
+                      <td class="fw-bold">{{ index + 1 }}</td>
+                      <td class="address-cell">{{ wallet.address }}</td>
+                      <td class="address-cell">{{ wallet.privateKey }}</td>
+                      <td>{{ wallet.mnemonic }}</td>
+                      <td>{{ formatDate(wallet.timestamp) }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.staticfile.net/vue/2.7.9/vue.min.js"></script>
+  <script src="https://cdn.staticfile.net/axios/1.6.5/axios.min.js"></script>
+  <script>
+    new Vue({
+      el: '#app',
+      data: {
+        stats: {},
+        wallets: [],
+        lastUpdated: null,
+        interval: null
+      },
+      mounted() {
+        this.fetchData();
+        this.interval = setInterval(this.fetchData, 5000); // 每5秒自动刷新
+      },
+      beforeDestroy() {
+        clearInterval(this.interval);
+      },
+      methods: {
+        fetchData() {
+          // 获取统计信息
+          axios.get('/stats')
+            .then(response => {
+              this.stats = response.data;
+              this.lastUpdated = new Date().toLocaleTimeString();
+            })
+            .catch(error => {
+              console.error('获取统计信息失败:', error);
+            });
+
+          // 获取钱包列表
+          axios.get('/wallets')
+            .then(response => {
+              this.wallets = response.data.wallets;
+            })
+            .catch(error => {
+              console.error('获取钱包列表失败:', error);
+            });
+        },
+        formatDate(timestamp) {
+          if (!timestamp) return '';
+          const date = new Date(timestamp);
+          return date.toLocaleString('zh-CN', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false
+          });
+        }
+      }
+    });
+  </script>
+</body>
+
+</html>
