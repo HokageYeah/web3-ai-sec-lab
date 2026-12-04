@@ -35,9 +35,35 @@ const express = require('express');
 // 前往https://www.trongrid.io/dashboard    申请API Key
 // 前往https://www.trongrid.io/dashboard    申请API Key
 // 前往https://www.trongrid.io/dashboard    申请API Key
-const apiKeys = [
+// 从环境变量或项目根目录 .env 读取 TronGrid API Key（支持逗号分隔多个 Key 轮询，严禁硬编码到源码）
+function loadTronApiKeys() {
+  let raw = (process.env.TRON_API_KEYS || process.env.TRON_API_KEY || '').trim();
+  if (!raw) {
+    const envFiles = [
+      path.join(__dirname, '.env'),
+      path.resolve(__dirname, '../../../.env')
+    ];
+    for (const file of envFiles) {
+      if (!fs.existsSync(file)) continue;
+      const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
+      const envMap = {};
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith('#')) continue;
+        const eqIdx = trimmed.indexOf('=');
+        if (eqIdx === -1) continue;
+        const key = trimmed.slice(0, eqIdx).trim();
+        const val = trimmed.slice(eqIdx + 1).trim().replace(/^['"]|['"]$/g, '');
+        if (val) envMap[key] = val;
+      }
+      raw = envMap.TRON_API_KEYS || envMap.TRON_API_KEY || '';
+      if (raw) break;
+    }
+  }
+  return raw.split(',').map((k) => k.trim()).filter(Boolean);
+}
 
-]; // 需要在此处添加TRONGRID的API密钥（建议利用不同账号生成多个）
+const apiKeys = loadTronApiKeys();
 const userAgents = [
   // Chrome 桌面版 (15条)
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36',
@@ -76,9 +102,11 @@ class TronWalletGenerator {
     this.config = {
       apiUrl: options.apiUrl || 'https://api.trongrid.io/v1/accounts/', // TRON API地址
       port: options.port || 2999, // 服务器端口
+      pollIntervalMs: Number(process.env.TRON_POLL_INTERVAL_MS) || 1500, // 礼貌请求间隔（默认 1.5 秒）
       savePath: options.savePath || path.join(__dirname, 'wallets.json'), // 钱包保存路径
       statsPath: options.statsPath || path.join(__dirname, 'stats.json') // 统计信息保存路径
     };
+    this.backoffMs = 0;
 
     // 初始化TronWeb实例
     this.tronWeb = new TronWeb({ fullHost: 'https://api.trongrid.io' });
@@ -181,7 +209,7 @@ class TronWalletGenerator {
     // 启动服务器
     this.app.listen(this.config.port, () => {
       if (apiKeys.length <= 0) {
-        console.log('请配置apiKeys：行：8');
+        console.log('未检测到 TronGrid API Key，请在项目根目录 .env 中配置 TRON_API_KEY 或 TRON_API_KEYS');
         console.log('配置成功后重启服务');
       } else {
         console.log(`API服务器运行在端口 ${this.config.port}`);
@@ -229,56 +257,88 @@ class TronWalletGenerator {
 
   // 检查USDT余额
   async checkUSDTBalance({ address, privateKey, mnemonic }) {
-    // 随机选择API密钥和用户代理
     const randomApiKey = apiKeys[Math.floor(Math.random() * apiKeys.length)];
-    const randomUserAgent = userAgents[Math.floor(Math.random() * userAgents.length)];
+    const startedAt = Date.now();
 
     try {
-      // 调用TRON API查询账户信息
-      const { data: res } = await axios({
+      // 使用规范 API 请求头（避免伪造浏览器 User-Agent 触发 OpenResty 网关 429 风控）
+      const response = await axios({
         method: 'get',
         url: `${this.config.apiUrl}${address}`,
+        timeout: 10000,
         headers: {
           'TRON-PRO-API-KEY': randomApiKey,
-          'User-Agent': randomUserAgent
+          'Accept': 'application/json',
+          'User-Agent': 'web3-ai-sec-lab-tron-standalone/1.0'
         },
       });
+      const res = response.data;
+      const latencyMs = Date.now() - startedAt;
+
+      // 请求成功，清空限流退避时间
+      this.backoffMs = 0;
 
       // 如果账户有数据（有余额）
-      if (res.data.length !== 0) {
+      const hasData = Array.isArray(res.data) && res.data.length !== 0;
+      if (hasData) {
         await this.save({ address, privateKey, mnemonic });
       }
+      return { ok: true, status: response.status, latencyMs, hasData, retryAfterMs: 0 };
     } catch (error) {
-      console.log(`检查余额出错 ${address}: ${error.message}`);
-      if (error.message.includes(401)) {
-        console.log('请填写正确的API Key：行8');
+      const status = error.response?.status;
+      const latencyMs = Date.now() - startedAt;
+      const detail = error.response?.data
+        ? (typeof error.response.data === 'string'
+            ? error.response.data
+            : JSON.stringify(error.response.data))
+        : error.message;
+
+      const ts = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+      console.log(`[${ts}] FAIL [HTTP ${status || 'ERR'}, ${latencyMs}ms] | 地址: ${address} | ${detail}`);
+
+      if (status === 401 || error.message.includes('401')) {
+        console.log('TronGrid API Key 无效(401)，请检查项目根目录 .env 中的 TRON_API_KEY 配置');
+        return { ok: false, retryAfterMs: 30000 };
       }
 
+      if (status === 429) {
+        const retryAfterHeader = Number(error.response?.headers?.['retry-after']);
+        if (Number.isFinite(retryAfterHeader) && retryAfterHeader > 0) {
+          this.backoffMs = retryAfterHeader * 1000;
+        } else {
+          this.backoffMs = this.backoffMs ? Math.min(this.backoffMs * 2, 120000) : 15000;
+        }
+        return { ok: false, retryAfterMs: this.backoffMs };
+      }
+
+      return { ok: false, retryAfterMs: 3000 };
     }
   }
 
   // 主运行循环
   async run() {
-    console.log('开始钱包生成器...');
+    console.log(`开始钱包生成器... (请求间隔 ${this.config.pollIntervalMs}ms)`);
 
     while (true) {
       try {
         // 生成钱包并检查余额
         const wallet = await this.generateWallet();
-        await this.checkUSDTBalance(wallet);
-        this.updateStats();
+        const result = await this.checkUSDTBalance(wallet);
 
-        // 限速，避免触发API限制
-        await new Promise(resolve => setTimeout(resolve, 500));
-
-        // 每生成3000个钱包打印一次进度
-        if (this.stats.totalGenerated % 3000 === 0) {
-          console.log(`已生成 ${this.stats.totalGenerated} 个钱包 | 发现 ${this.stats.totalWithBalance} 个有余额`);
+        if (result.ok) {
+          this.updateStats();
+          const ts = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+          console.log(
+            `[${ts}] #${this.stats.totalGenerated} OK [HTTP ${result.status}, ${result.latencyMs}ms] | 地址: ${wallet.address} | 状态: ${result.hasData ? '检测到链上账户数据' : '未激活/无余额'} | 累计命中: ${this.stats.totalWithBalance}`
+          );
+          await new Promise(resolve => setTimeout(resolve, this.config.pollIntervalMs));
+        } else if (result.retryAfterMs > 0) {
+          console.log(`暂停请求 ${(result.retryAfterMs / 1000).toFixed(0)} 秒，等待 TronGrid 限流冷却...`);
+          await new Promise(resolve => setTimeout(resolve, result.retryAfterMs));
         }
       } catch (error) {
         console.error('主循环出错:', error.message);
-        // 出错时等待更长时间
-        await new Promise(resolve => setTimeout(resolve, 2000));
+        await new Promise(resolve => setTimeout(resolve, 3000));
       }
     }
   }

@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web3 AI Security Lab — 资产泄露监测与学术评测控制台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Warm Editorial + Tactile Palette inspired by uupm.cc/demo/restaurant-food */
+      --bg: #FFFDF7;
+      --bg-warm: #FFF4E6;
+      --bg-dark: #24140E;
+      --surface: #FFFFFF;
+      --primary: #FA6332;
+      --primary-hover: #E04F20;
+      --secondary: #7C4327;
+      --gold: #CA8A04;
+      --text: #24140E;
+      --text-muted: #6B5B53;
+      --border: #24140E;
+      --border-soft: #E5DDD3;
+
+      /* Semantic Security Status Colors (harmonized warm tones) */
+      --safe-fg: #14532D;
+      --safe-bg: #DCFCE7;
+      --safe-bd: #86EFAC;
+      --warn-fg: #92400E;
+      --warn-bg: #FEF3C7;
+      --warn-bd: #FCD34D;
+      --crit-fg: #991B1B;
+      --crit-bg: #FEE2E2;
+      --crit-bd: #FCA5A5;
+      --info-fg: #574841;
+      --info-bg: #F5EFE8;
+      --info-bd: #DDD2C6;
+
+      --font-display: "Playfair Display", "Noto Serif SC", Georgia, "Songti SC", serif;
+      --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      --shadow-sm: 3px 3px 0 var(--border);
+      --shadow-md: 5px 5px 0 var(--border);
+      --shadow-lg: 7px 7px 0 var(--border);
+      --shadow-accent: 6px 6px 0 var(--primary);
+      --shadow-soft: 0 8px 24px rgba(36, 20, 14, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button,
+    select,
+    input {
+      font-family: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    /* Container & Section Cadence */
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .band {
+      padding: 72px 0;
+    }
+
+    .band-bg {
+      background-color: var(--bg);
+    }
+
+    .band-warm {
+      background-color: var(--bg-warm);
+      border-top: 2px solid var(--border);
+      border-bottom: 2px solid var(--border);
+    }
+
+    .band-dark {
+      background-color: var(--bg-dark);
+      color: #FFFFFF;
+    }
+
+    /* Floating Tactile Navbar */
+    .nav-shell {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      z-index: 50;
+      pointer-events: none;
+    }
+
+    .navbar {
+      pointer-events: auto;
+      max-width: 1180px;
+      margin: 0 auto;
+      background: rgba(255, 253, 247, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      padding: 14px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      background: var(--primary);
+      border: 2px solid var(--border);
+      display: grid;
+      place-items: center;
+      color: #FFFFFF;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      line-height: 1.1;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: color 0.2s ease;
+      cursor: pointer;
+    }
+
+    .nav-links a:hover {
+      color: var(--primary);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Tactile Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 700;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.2s ease, color 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #FFFFFF;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0 var(--border);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--border);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg-warm);
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0 var(--border);
+    }
+
+    .btn-secondary:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--border);
+    }
+
+    .btn-sm {
+      min-height: 38px;
+      padding: 7px 14px;
+      font-size: 13px;
+      border-radius: 10px;
+    }
+
+    /* Band 1: Hero */
+    .hero-band {
+      padding-top: 128px;
+      padding-bottom: 84px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 48px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      background: var(--bg-warm);
+      border: 2px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--secondary);
+      margin-bottom: 20px;
+    }
+
+    .hero-h1 {
+      font-family: var(--font-display);
+      font-size: clamp(34px, 4.4vw, 54px);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      margin-bottom: 18px;
+    }
+
+    .hero-h1 .accent {
+      color: var(--primary);
+    }
+
+    .hero-lead {
+      font-size: 16px;
+      color: var(--text-muted);
+      max-width: 540px;
+      margin-bottom: 26px;
+    }
+
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .live-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 20px;
+      border-top: 2px solid var(--border-soft);
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: var(--surface);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .status-chip strong {
+      color: var(--text);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #16A34A;
+      flex-shrink: 0;
+    }
+
+    .dot.off {
+      background: #A8A29E;
+    }
+
+    .dot.warn {
+      background: var(--gold);
+    }
+
+    /* Hero Right: 2x2 Tactile KPI Collage + Overlapping Accent Badge */
+    .hero-collage-wrap {
+      position: relative;
+      padding: 8px 8px 18px 8px;
+    }
+
+    .kpi-collage {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .kpi-block {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow-md);
+      padding: 22px 20px;
+      transition: transform 0.2s ease;
+    }
+
+    .kpi-block.warm {
+      background: var(--bg-warm);
+    }
+
+    .kpi-block.offset {
+      transform: translateY(14px);
+    }
+
+    .kpi-icon {
+      width: 38px;
+      height: 38px;
+      background: var(--bg-warm);
+      border: 2px solid var(--border);
+      display: grid;
+      place-items: center;
+      color: var(--primary);
+      margin-bottom: 14px;
+    }
+
+    .kpi-block.warm .kpi-icon {
+      background: var(--surface);
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .kpi-value {
+      font-family: var(--font-display);
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1.15;
+      margin: 6px 0 4px;
+      color: var(--text);
+    }
+
+    .kpi-value.accent {
+      color: var(--primary);
+    }
+
+    .kpi-value.safe {
+      color: var(--safe-fg);
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .overlap-badge {
+      position: absolute;
+      right: -4px;
+      bottom: -8px;
+      background: var(--primary);
+      color: #FFFFFF;
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      padding: 12px 18px;
+      text-align: center;
+      min-width: 142px;
+    }
+
+    .overlap-badge .big {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .overlap-badge .cap {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      opacity: 0.95;
+      margin-top: 2px;
+    }
+
+    /* Section Header with Ornamental Divider */
+    .section-head {
+      text-align: center;
+      max-width: 660px;
+      margin: 0 auto 44px;
+    }
+
+    .section-head.left {
+      text-align: left;
+      margin: 0 0 28px;
+    }
+
+    .section-eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--secondary);
+      margin-bottom: 8px;
+    }
+
+    .section-h2 {
+      font-family: var(--font-display);
+      font-size: clamp(26px, 3vw, 36px);
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--text);
+    }
+
+    .band-dark .section-h2 {
+      color: #FFFFFF;
+    }
+
+    .band-dark .section-eyebrow {
+      color: #FDBA74;
+    }
+
+    .section-desc {
+      margin-top: 10px;
+      font-size: 15px;
+      color: var(--text-muted);
+    }
+
+    .band-dark .section-desc {
+      color: rgba(255, 255, 255, 0.76);
+    }
+
+    .ornament {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 16px;
+      color: var(--primary);
+    }
+
+    .ornament::before,
+    .ornament::after {
+      content: "";
+      width: 56px;
+      height: 2px;
+      background: var(--border-soft);
+    }
+
+    /* Band 2: Benchmark + Modules Split */
+    .showcase-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.12fr;
+      gap: 32px;
+      align-items: start;
+    }
+
+    .editorial-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow-md);
+      padding: 28px;
+    }
+
+    .card-kicker {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border-soft);
+    }
+
+    .card-kicker h3 {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--secondary);
+    }
+
+    .metric-row {
+      margin-bottom: 18px;
+    }
+
+    .metric-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .metric-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 7px;
+    }
+
+    .metric-meta .sub-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .bar-track {
+      height: 10px;
+      background: var(--bg-warm);
+      border: 1.5px solid var(--border);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      transition: width 0.35s ease;
+    }
+
+    .modules-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    /* Inspired by .menu-card in La Maison */
+    .module-card {
+      background: var(--surface);
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      box-shadow: var(--shadow-soft);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .module-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+    }
+
+    .module-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .module-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .module-cat {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--primary);
+      background: var(--bg-warm);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .module-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    .module-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 11px;
+      color: var(--secondary);
+      font-weight: 600;
+    }
+
+    /* Band 3: Dark Espresso Scan Command Center (echoing Reservations band) */
+    .command-grid {
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 48px;
+      align-items: start;
+    }
+
+    .dark-info-list {
+      display: grid;
+      gap: 16px;
+      margin: 26px 0;
+    }
+
+    .dark-info-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .dark-icon-tile {
+      width: 40px;
+      height: 40px;
+      background: var(--primary);
+      border: 2px solid #FFFFFF;
+      display: grid;
+      place-items: center;
+      color: #FFFFFF;
+      flex-shrink: 0;
+    }
+
+    .dark-info-item h4 {
+      font-size: 15px;
+      font-weight: 700;
+      color: #FFFFFF;
+      margin-bottom: 2px;
+    }
+
+    .dark-info-item p {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.72);
+    }
+
+    .allowlist-box {
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 18px 20px;
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .allowlist-box h4 {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #FDBA74;
+      margin-bottom: 10px;
+    }
+
+    .allowlist-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    .allowlist-row:last-child {
+      border-bottom: none;
+    }
+
+    .form-card {
+      background: var(--surface);
+      color: var(--text);
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow-accent);
+      padding: 32px;
+    }
+
+    .form-card h3 {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .form-card .hint {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 22px;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .field select,
+    .field input {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 14px;
+      font-size: 14px;
+      color: var(--text);
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 0;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .field select:focus,
+    .field input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #FFFDF9;
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .toast {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border: 2px solid var(--border);
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .toast.show {
+      display: block;
+    }
+
+    .toast.ok {
+      background: var(--safe-bg);
+      color: var(--safe-fg);
+      border-color: var(--safe-fg);
+    }
+
+    .toast.err {
+      background: var(--crit-bg);
+      color: var(--crit-fg);
+      border-color: var(--crit-fg);
+    }
+
+    /* Band 4: Findings Ledger */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    .filter-group label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .filter-group select {
+      min-height: 38px;
+      padding: 6px 12px;
+      font-size: 13px;
+      background: var(--surface);
+      color: var(--text);
+      border: 2px solid var(--border);
+      cursor: pointer;
+    }
+
+    .table-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th {
+      text-align: left;
+      padding: 13px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--secondary);
+      background: var(--bg-warm);
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 14px;
+      border-bottom: 1px solid var(--border-soft);
+      vertical-align: top;
+    }
+
+    tbody tr.clickable {
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    tbody tr.clickable:hover {
+      background-color: #FFF9F0;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .muted {
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      border: 1px solid transparent;
+    }
+
+    .b-critical {
+      background: var(--crit-bg);
+      color: var(--crit-fg);
+      border-color: var(--crit-bd);
+    }
+
+    .b-high {
+      background: var(--warn-bg);
+      color: var(--warn-fg);
+      border-color: var(--warn-bd);
+    }
+
+    .b-medium {
+      background: #FFEDD5;
+      color: #9A3412;
+      border-color: #FDBA74;
+    }
+
+    .b-info,
+    .b-low {
+      background: var(--info-bg);
+      color: var(--info-fg);
+      border-color: var(--info-bd);
+    }
+
+    .b-tp {
+      background: var(--crit-bg);
+      color: var(--crit-fg);
+    }
+
+    .b-fp {
+      background: var(--safe-bg);
+      color: var(--safe-fg);
+    }
+
+    .b-tag {
+      background: var(--bg-warm);
+      color: var(--secondary);
+      border-color: #F0D9C0;
+      margin: 0 4px 4px 0;
+    }
+
+    .verify-item {
+      padding: 8px 10px;
+      background: #FFFDF9;
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+
+    .verify-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .detail-row td {
+      background: var(--bg-warm);
+      padding: 16px 20px;
+    }
+
+    .detail-code {
+      margin-top: 8px;
+      padding: 14px 16px;
+      background: var(--bg-dark);
+      color: #FFF4E6;
+      border: 2px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      white-space: pre-wrap;
+      overflow-x: auto;
+    }
+
+    /* Footer */
+    footer {
+      background: var(--bg-dark);
+      color: rgba(255, 255, 255, 0.72);
+      padding: 48px 0 36px;
+      border-top: 4px solid var(--primary);
+    }
+
+    .footer-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .footer-brand {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      font-size: 13px;
+    }
+
+    .footer-links a:hover {
+      color: var(--primary);
+    }
+
+    .footer-bottom {
+      margin-top: 18px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.56);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1024px) {
+      .hero-grid,
+      .showcase-grid,
+      .command-grid {
+        grid-template-columns: 1fr;
+        gap: 32px;
+      }
+
+      .kpi-block.offset {
+        transform: none;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .nav-links {
+        display: none;
+      }
+
+      .hero-band {
+        padding-top: 108px;
+        padding-bottom: 56px;
+      }
+
+      .band {
+        padding: 52px 0;
+      }
+
+      .kpi-collage,
+      .modules-list,
+      .form-row-2 {
+        grid-template-columns: 1fr;
+      }
+
+      .overlap-badge {
+        position: static;
+        margin-top: 14px;
+      }
+
+      .form-card {
+        padding: 22px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Floating Tactile Navbar -->
+  <div class="nav-shell">
+    <nav class="navbar" aria-label="主导航">
+      <a href="#top" class="brand-link">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </span>
+        <span class="brand-title">Web3 AI Security Lab</span>
+      </a>
+
+      <ul class="nav-links">
+        <li><a href="#benchmark">学术评测与模块</a></li>
+        <li><a href="#scanner">扫描控制台</a></li>
+        <li><a href="#findings">脱敏发现明细</a></li>
+        <li><a href="#history">任务历史</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="navQuickScanBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+          一键靶场评测
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Band 1: Warm Ivory Hero & KPI Collage -->
+  <header id="top" class="hero-band band-bg">
+    <div class="container">
+      <div class="hero-grid">
+        <div>
+          <div class="eyebrow">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+            防御型 Web3 安全与 AI 语义去噪实验室
+          </div>
+          <h1 class="hero-h1">
+            精准识别泄露风险，<br />
+            用 <span class="accent">AI 语义引擎</span> 守护链上资产
+          </h1>
+          <p class="hero-lead">
+            打通授权仓库扫描、SHA-256 强制脱敏、云端 OpenAI 兼容大模型语义分类，以及 TRON / EVM / Binance / OKX 多目标只读余额与权限画像。
+          </p>
+
+          <div class="hero-ctas">
+            <button type="button" class="btn btn-primary" id="heroBenchmarkBtn">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"/>
+                <path d="m12 5 7 7-7 7"/>
+              </svg>
+              启动 12 样本学术基准
+            </button>
+            <a href="#scanner" class="btn btn-secondary">
+              自定义扫描任务
+            </a>
+          </div>
+
+          <div class="live-strip" aria-label="系统实时状态">
+            <span class="status-chip">
+              <span class="dot" id="healthDot" aria-hidden="true"></span>
+              <span id="healthText">检查服务中...</span>
+            </span>
+            <span class="status-chip">
+              AI 引擎：<strong id="aiModeText">-</strong>
+            </span>
+            <span class="status-chip">
+              <span class="dot off" id="legacyTronDot" aria-hidden="true"></span>
+              <span id="legacyTronText">TRON 独立服务检测中</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="hero-collage-wrap">
+          <div class="kpi-collage">
+            <div class="kpi-block">
+              <div class="kpi-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                </svg>
+              </div>
+              <div class="kpi-label">正则捕获候选</div>
+              <div class="kpi-value" id="kpiCandidates">0</div>
+              <div class="kpi-sub">累计任务 <span id="kpiJobs">0</span> 次 · 100% 脱敏</div>
+            </div>
+
+            <div class="kpi-block warm offset">
+              <div class="kpi-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                  <line x1="12" y1="9" x2="12" y2="13"/>
+                  <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+              </div>
+              <div class="kpi-label">AI 判定真实暴露 (TP)</div>
+              <div class="kpi-value accent" id="kpiTp">0</div>
+              <div class="kpi-sub">自动进入多链与交易所只读核验</div>
+            </div>
+
+            <div class="kpi-block warm">
+              <div class="kpi-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                  <polyline points="22 4 12 14.01 9 11.01"/>
+                </svg>
+              </div>
+              <div class="kpi-label">AI 拦截误报 (FP)</div>
+              <div class="kpi-value safe" id="kpiFp">0</div>
+              <div class="kpi-sub">剔除测试私钥、哈希与文档示例</div>
+            </div>
+
+            <div class="kpi-block offset">
+              <div class="kpi-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="5" width="20" height="14" rx="2"/>
+                  <line x1="2" y1="10" x2="22" y2="10"/>
+                </svg>
+              </div>
+              <div class="kpi-label">有效资产与高危凭证</div>
+              <div class="kpi-value" id="kpiActive">0</div>
+              <div class="kpi-sub">含余额链上地址或活跃交易权限</div>
+            </div>
+          </div>
+
+          <div class="overlap-badge">
+            <div class="big" id="heroFpBadge">待评测</div>
+            <div class="cap">AI 误报下降率</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Band 2: Warm Apricot-Cream Benchmark & Modular Ecosystem -->
+  <section id="benchmark" class="band band-warm">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-eyebrow">Benchmark &amp; Modular Architecture</div>
+        <h2 class="section-h2">学术基准评测与插件生态</h2>
+        <p class="section-desc">量化对比传统纯正则与 AI 语义分类的精确率与误报率，并按公链、交易所、采集器解耦扩展。</p>
+        <div class="ornament" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="showcase-grid">
+        <div class="editorial-card">
+          <div class="card-kicker">
+            <h3>正则基线 vs. AI 语义识别</h3>
+            <span class="badge b-tag" id="fpReduceBadge">待运行靶场</span>
+          </div>
+          <div id="benchmarkContainer" class="muted">
+            点击顶部「启动 12 样本学术基准」后，系统将自动计算 Precision、Recall、F1 与 FPR 对比数据。
+          </div>
+        </div>
+
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;">
+            <h3 style="font-family:var(--font-display);font-size:21px;color:var(--secondary);">已注册只读安全模块</h3>
+            <span class="muted" id="modulesCount">0 个模块</span>
+          </div>
+          <div class="modules-list" id="modulesGrid"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Band 3: Deep Espresso Scan Command Center -->
+  <section id="scanner" class="band band-dark">
+    <div class="container">
+      <div class="command-grid">
+        <div>
+          <div class="section-head left">
+            <div class="section-eyebrow">Authorized Scan Console</div>
+            <h2 class="section-h2">启动安全扫描与只读核验</h2>
+            <p class="section-desc">严格限定在模拟靶场、授权本地目录或白名单自有 GitHub 仓库内运行；全程零明文落盘，支持一键导出学术数据集。</p>
+          </div>
+
+          <div class="dark-info-list">
+            <div class="dark-info-item">
+              <div class="dark-icon-tile" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+              </div>
+              <div>
+                <h4>零信任脱敏铁律</h4>
+                <p>敏感凭证仅在内存中做离线派生与只读签名，入库、日志、AI 请求和前端页面一律只保留 SHA-256 指纹与掩码。</p>
+              </div>
+            </div>
+
+            <div class="dark-info-item">
+              <div class="dark-icon-tile" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="2" y1="12" x2="22" y2="12"/>
+                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                </svg>
+              </div>
+              <div>
+                <h4>全链与全所只读覆盖</h4>
+                <p>同步覆盖 TRON（含独立子项目状态聚合）、EVM（ETH / Sepolia / BSC）、Binance 与 OKX 账户及高危权限画像。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="allowlist-box">
+            <h4>当前环境白名单与网络配置</h4>
+            <div class="allowlist-row">
+              <span>GitHub 白名单</span>
+              <span class="mono" id="allowlistHint">读取中...</span>
+            </div>
+            <div class="allowlist-row">
+              <span>公链网络 (TRON / EVM)</span>
+              <span class="mono" id="chainNetHint">-</span>
+            </div>
+            <div class="allowlist-row">
+              <span>交易所模式 (BN / OKX)</span>
+              <span class="mono" id="cexNetHint">-</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-card">
+          <h3>配置并运行扫描任务</h3>
+          <p class="hint">默认使用 Mock 模式开箱即跑；配置 `.env` 后可切换 Testnet 真实只读核验。</p>
+
+          <form id="scanForm">
+            <div class="form-row-2">
+              <div class="field">
+                <label for="sourceType">扫描数据源</label>
+                <select id="sourceType" name="sourceType">
+                  <option value="benchmark-lab">内置模拟靶场 (12 样本)</option>
+                  <option value="local-dir">授权本地目录 (Local Dir)</option>
+                  <option value="github-repo">自有 GitHub 仓库 (Allowlist)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="verifyMode">核验模式</label>
+                <select id="verifyMode" name="verifyMode">
+                  <option value="mock">Mock 学术演示模式</option>
+                  <option value="testnet">Testnet 只读核验</option>
+                  <option value="readonly-mainnet">Mainnet 只读自检</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="targetInput">目标路径或仓库（模拟靶场可留空）</label>
+              <input id="targetInput" name="target" type="text" placeholder="例如：owner/my-audit-repo 或 ./datasets/benchmark-lab" />
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="runScanBtn" style="flex:1;">
+                启动扫描与核验
+              </button>
+              <button type="button" class="btn btn-secondary" id="exportCsvBtn">导出 CSV</button>
+              <button type="button" class="btn btn-secondary" id="exportJsonBtn">导出 JSON</button>
+            </div>
+          </form>
+
+          <div class="toast" id="toast" role="alert" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Band 4: Findings & Multi-Target Verification Ledger -->
+  <section id="findings" class="band band-bg">
+    <div class="container">
+      <div class="toolbar">
+        <div>
+          <div class="section-eyebrow">Redacted Security Findings</div>
+          <h2 class="section-h2">脱敏发现明细与资产核验结果</h2>
+          <p class="section-desc">点击任意行可展开已剥离原始密钥的代码上下文片段。</p>
+        </div>
+
+        <div class="filters">
+          <div class="filter-group">
+            <label for="filterVerdict">AI 判定</label>
+            <select id="filterVerdict">
+              <option value="">全部判定</option>
+              <option value="true_positive">真实暴露 (TP)</option>
+              <option value="false_positive">已拦截误报 (FP)</option>
+              <option value="uncertain">待人工复核</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="filterType">凭证类型</label>
+            <select id="filterType">
+              <option value="">全部类型</option>
+              <option value="bip39_mnemonic">BIP-39 助记词</option>
+              <option value="tron_private_key">TRON 私钥</option>
+              <option value="evm_private_key">EVM 私钥</option>
+              <option value="binance_api_pair">Binance API</option>
+              <option value="okx_api_pair">OKX API</option>
+              <option value="generic_hex_secret">通用 64-Hex</option>
+            </select>
+          </div>
+
+          <button type="button" class="btn btn-secondary btn-sm" id="clearJobFilterBtn" style="display:none;">
+            显示全部任务
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" id="refreshBtn">
+            刷新数据
+          </button>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>风险与判定</th>
+                <th>来源位置</th>
+                <th>凭证类型与脱敏指纹</th>
+                <th>熵值评估</th>
+                <th>AI 语义推理</th>
+                <th>派生地址 / 余额 / 交易所权限</th>
+              </tr>
+            </thead>
+            <tbody id="findingsBody">
+              <tr>
+                <td colspan="6" class="muted" style="text-align:center;padding:36px;">
+                  暂无记录，点击上方「启动 12 样本学术基准」即可立刻体验全链路评测。
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Band 5: Recent Scan Jobs -->
+  <section id="history" class="band band-warm">
+    <div class="container">
+      <div class="section-head left">
+        <div class="section-eyebrow">Persistent SQLite History</div>
+        <h2 class="section-h2">历史扫描任务记录</h2>
+        <p class="section-desc">点击任意任务行，可按该任务筛选上方的发现明细与报表导出范围。</p>
+      </div>
+
+      <div class="table-card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>任务 ID</th>
+                <th>数据源与目标</th>
+                <th>核验模式</th>
+                <th>AI 引擎</th>
+                <th>文件 / 候选</th>
+                <th>TP / FP / 有效目标</th>
+                <th>状态</th>
+              </tr>
+            </thead>
+            <tbody id="jobsBody">
+              <tr>
+                <td colspan="7" class="muted" style="text-align:center;padding:28px;">暂无历史任务</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Band 6: Espresso Footer -->
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand">Web3 AI Security Lab</div>
+          <div style="font-size:13px;margin-top:4px;">模块化 Web3 泄露监测、AI 语义识别与多链只读审计研究平台</div>
+        </div>
+        <div class="footer-links">
+          <a href="/health" target="_blank" rel="noopener">健康探针 /health</a>
+          <a href="/api/modules" target="_blank" rel="noopener">模块清单 /api/modules</a>
+          <a href="/api/export?format=json" target="_blank" rel="noopener">脱敏 JSON 导出</a>
+          <a href="/api/export?format=csv" target="_blank" rel="noopener">脱敏 CSV 导出</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>安全护栏：仅限授权目标与模拟靶场 · 强制 SHA-256 指纹脱敏 · 全模块严格只读</span>
+        <span>Built for Local Research &amp; Cloud Docker Deployment</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const state = { selectedJobId: '' };
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast show ' + (isError ? 'err' : 'ok');
+    }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function renderBenchmark(bm) {
+      const box = document.getElementById('benchmarkContainer');
+      const badge = document.getElementById('fpReduceBadge');
+      const heroBadge = document.getElementById('heroFpBadge');
+
+      if (!bm) {
+        badge.textContent = '待运行靶场';
+        heroBadge.textContent = '待评测';
+        return;
+      }
+
+      const reductionText = `${bm.falsePositiveReductionPct.toFixed(0)}%`;
+      badge.textContent = `误报下降 ${bm.falsePositiveReductionPct.toFixed(1)}%`;
+      heroBadge.textContent = `-${reductionText}`;
+
+      const r = bm.regexBaseline;
+      const a = bm.aiSemantic;
+      const pct = (v) => (v * 100).toFixed(1) + '%';
+
+      box.innerHTML = `
+        <div class="metric-row">
+          <div class="metric-meta">
+            <span>Precision（精确率）：正则 ${pct(r.precision)} → AI ${pct(a.precision)}</span>
+            <span class="sub-num">标注样本 ${bm.labeledSamples}</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct(a.precision)};background:#15803D;"></div></div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-meta">
+            <span>Recall（召回率）：正则 ${pct(r.recall)} → AI ${pct(a.recall)}</span>
+            <span class="sub-num">TP=${a.tp} · FN=${a.fn}</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct(a.recall)};background:#FA6332;"></div></div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-meta">
+            <span>F1 Score：正则 ${pct(r.f1)} → AI ${pct(a.f1)}</span>
+            <span class="sub-num">FP: ${r.fp} → ${a.fp}</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct(a.f1)};background:#7C4327;"></div></div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-meta">
+            <span>FPR（误报率，越低越好）：正则 ${pct(r.fpr)} → AI ${pct(a.fpr)}</span>
+            <span class="sub-num">TN=${a.tn}</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct(a.fpr)};background:#CA8A04;"></div></div>
+        </div>
+      `;
+    }
+
+    function renderVerifications(verifications) {
+      if (!verifications || verifications.length === 0) {
+        return '<span class="muted">AI 已拦截误报，自动跳过下游 RPC / API 核验</span>';
+      }
+
+      return verifications.map((v) => {
+        const parts = [];
+        parts.push(`<span class="badge b-tag">${esc(v.target)} · ${esc(v.network)}</span>`);
+        if (v.derivedAddress) {
+          parts.push(`<div class="mono" style="margin-top:4px;word-break:break-all;">${esc(v.derivedAddress)}</div>`);
+        }
+        if (v.nativeBalance !== undefined) {
+          parts.push(`<div style="margin-top:3px;">余额：<strong>${esc(v.nativeBalance)} ${esc(v.nativeSymbol || '')}</strong>${v.usdEstimate ? ` <span class="muted">(~$${v.usdEstimate})</span>` : ''}</div>`);
+        }
+        if (v.tokenSummary && v.tokenSummary.length) {
+          const toks = v.tokenSummary.map((t) => `${t.symbol}: ${t.balance}`).join(' | ');
+          parts.push(`<div class="muted" style="margin-top:2px;">资产明细：${esc(toks)}</div>`);
+        }
+        if (v.permissions && v.permissions.length) {
+          const perms = v.permissions.map((p) => {
+            const high = (v.highRiskPermissions || []).includes(p);
+            return `<span class="badge ${high ? 'b-critical' : 'b-info'}" style="margin:4px 4px 0 0;">${esc(p)}</span>`;
+          }).join('');
+          parts.push(`<div>${perms}</div>`);
+        }
+        if (v.errorMessage) {
+          parts.push(`<div class="muted" style="margin-top:2px;">说明：${esc(v.errorMessage)}</div>`);
+        }
+        return `<div class="verify-item">${parts.join('')}</div>`;
+      }).join('');
+    }
+
+    async function loadAll() {
+      const [healthRes, cfgRes, modRes, ovRes, jobsRes] = await Promise.all([
+        fetch('/health').then((r) => r.json()),
+        fetch('/api/config/public').then((r) => r.json()),
+        fetch('/api/modules').then((r) => r.json()),
+        fetch('/api/overview').then((r) => r.json()),
+        fetch('/api/jobs?limit=15').then((r) => r.json())
+      ]);
+
+      document.getElementById('healthText').textContent = `服务正常 · ${healthRes.verificationMode}`;
+      document.getElementById('aiModeText').textContent = healthRes.aiProvider;
+      document.getElementById('verifyMode').value = cfgRes.verificationMode;
+
+      document.getElementById('allowlistHint').textContent = cfgRes.allowedGitHubRepos.length
+        ? cfgRes.allowedGitHubRepos.join(', ')
+        : '未配置（可在 .env 设置 GITHUB_ALLOWED_REPOS）';
+      document.getElementById('chainNetHint').textContent = `${cfgRes.networks.tron} / ${cfgRes.networks.evm}`;
+      document.getElementById('cexNetHint').textContent = `${cfgRes.networks.binance} / ${cfgRes.networks.okx}`;
+
+      const lt = ovRes.legacyTron;
+      const ltDot = document.getElementById('legacyTronDot');
+      const ltText = document.getElementById('legacyTronText');
+      if (lt && lt.reachable) {
+        ltDot.className = 'dot';
+        ltText.textContent = `TRON 独立服务在线 · 生成 ${lt.stats?.totalGenerated ?? 0} / 命中 ${lt.walletCount ?? lt.stats?.totalWithBalance ?? 0}`;
+      } else {
+        ltDot.className = 'dot off';
+        ltText.textContent = `TRON 独立服务未启动 (${lt?.url || ':2999'})`;
+      }
+
+      const s = ovRes.stats;
+      document.getElementById('kpiJobs').textContent = s.totalJobs;
+      document.getElementById('kpiCandidates').textContent = s.totalFindings;
+      document.getElementById('kpiTp').textContent = s.truePositives;
+      document.getElementById('kpiFp').textContent = s.falsePositives;
+      document.getElementById('kpiActive').textContent = s.activeTargetsFound;
+      renderBenchmark(s.latestBenchmark);
+
+      document.getElementById('modulesCount').textContent = `${modRes.modules.length} 个已注册模块`;
+      document.getElementById('modulesGrid').innerHTML = modRes.modules.map((m) => `
+        <article class="module-card">
+          <div class="module-top">
+            <span class="module-name">${esc(m.id)}</span>
+            <span class="module-cat">${esc(m.category)}</span>
+          </div>
+          <p class="module-desc">${esc(m.description)}</p>
+          <div class="module-foot">
+            <span>v${esc(m.version)}</span>
+            <span>${m.readOnly ? '严格只读 · Read-Only' : 'Custom'}</span>
+          </div>
+        </article>
+      `).join('');
+
+      const jobsBody = document.getElementById('jobsBody');
+      if (!jobsRes.jobs.length) {
+        jobsBody.innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center;padding:28px;">暂无历史任务</td></tr>';
+      } else {
+        jobsBody.innerHTML = jobsRes.jobs.map((j) => `
+          <tr class="clickable" data-job="${esc(j.id)}">
+            <td class="mono">${esc(j.id)}</td>
+            <td><strong>${esc(j.sourceType)}</strong><div class="muted">${esc(j.target)}</div></td>
+            <td><span class="badge b-tag">${esc(j.verificationMode)}</span></td>
+            <td>${esc(j.aiMode)}</td>
+            <td class="mono">${j.totalFilesScanned} / ${j.totalCandidates}</td>
+            <td class="mono"><strong style="color:var(--crit-fg)">${j.truePositives}</strong> / <strong style="color:var(--safe-fg)">${j.falsePositives}</strong> / <strong style="color:var(--warn-fg)">${j.activeTargetsFound}</strong></td>
+            <td><span class="badge ${j.status === 'completed' ? 'b-fp' : 'b-critical'}">${esc(j.status)}</span></td>
+          </tr>
+        `).join('');
+        jobsBody.querySelectorAll('tr[data-job]').forEach((row) => {
+          row.addEventListener('click', () => {
+            state.selectedJobId = state.selectedJobId === row.dataset.job ? '' : row.dataset.job;
+            document.getElementById('clearJobFilterBtn').style.display = state.selectedJobId ? 'inline-flex' : 'none';
+            loadFindings();
+            document.getElementById('findings').scrollIntoView({ behavior: 'smooth' });
+          });
+        });
+      }
+
+      await loadFindings();
+    }
+
+    async function loadFindings() {
+      const verdict = document.getElementById('filterVerdict').value;
+      const secretType = document.getElementById('filterType').value;
+      const params = new URLSearchParams();
+      if (verdict) params.set('verdict', verdict);
+      if (secretType) params.set('secretType', secretType);
+      if (state.selectedJobId) params.set('jobId', state.selectedJobId);
+
+      const res = await fetch('/api/findings?' + params.toString()).then((r) => r.json());
+      const body = document.getElementById('findingsBody');
+
+      if (!res.findings.length) {
+        body.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center;padding:36px;">当前筛选条件下暂无记录。</td></tr>';
+        return;
+      }
+
+      body.innerHTML = res.findings.map((f, idx) => `
+        <tr class="clickable" data-idx="${idx}">
+          <td>
+            <span class="badge b-${esc(f.overallRisk)}">${esc(f.overallRisk)}</span>
+            <div style="margin-top:6px;"><span class="badge ${f.ai.verdict === 'true_positive' ? 'b-tp' : 'b-fp'}">${esc(f.ai.verdict)}</span></div>
+            <div class="muted" style="margin-top:4px;">置信度 ${(f.ai.confidence * 100).toFixed(0)}%</div>
+          </td>
+          <td>
+            <div class="mono" style="font-weight:600;">${esc(f.filePath)}:${f.lineNumber}</div>
+            <div class="muted" style="margin-top:3px;">${esc(f.sampleId ? `${f.sampleId} · ${f.sampleCategory}` : f.location)}</div>
+          </td>
+          <td>
+            <div style="font-weight:700;">${esc(f.redacted.secretType)}</div>
+            <div class="mono" style="margin-top:2px;">${esc(f.redacted.maskedPreview)}</div>
+            <div class="muted mono" style="margin-top:2px;">SHA256: ${esc(f.redacted.fingerprint.slice(0, 14))}…</div>
+          </td>
+          <td>
+            <div class="mono">H = <strong>${f.entropy.shannonEntropy}</strong></div>
+            <div class="muted">归一化 ${(f.entropy.normalizedEntropy * 100).toFixed(0)}%</div>
+            <div style="margin-top:4px;">
+              ${f.entropy.isWeakPattern ? '<span class="badge b-high">弱特征/已知样本</span>' : '<span class="badge b-info">高熵分布</span>'}
+            </div>
+          </td>
+          <td style="max-width:260px;">
+            <div>${esc(f.ai.reasoning)}</div>
+            <div class="muted" style="margin-top:4px;">${esc(f.ai.provider)}/${esc(f.ai.model)} · ${f.ai.latencyMs}ms</div>
+          </td>
+          <td style="min-width:255px;">${renderVerifications(f.verifications)}</td>
+        </tr>
+        <tr class="detail-row" id="detail-${idx}" style="display:none;">
+          <td colspan="6">
+            <div style="font-size:12px;font-weight:700;color:var(--secondary);">脱敏上下文片段（原始密钥已在入库前强制剥离）：</div>
+            <div class="detail-code">${esc(f.redactedContext)}</div>
+          </td>
+        </tr>
+      `).join('');
+
+      body.querySelectorAll('tr[data-idx]').forEach((row) => {
+        row.addEventListener('click', () => {
+          const detail = document.getElementById('detail-' + row.dataset.idx);
+          detail.style.display = detail.style.display === 'none' ? 'table-row' : 'none';
+        });
+      });
+    }
+
+    async function executeScan(payload) {
+      const btns = [
+        document.getElementById('runScanBtn'),
+        document.getElementById('heroBenchmarkBtn'),
+        document.getElementById('navQuickScanBtn')
+      ];
+      btns.forEach((b) => { b.disabled = true; });
+      const submitBtn = document.getElementById('runScanBtn');
+      const prevText = submitBtn.textContent;
+      submitBtn.textContent = '扫描与核验执行中...';
+
+      try {
+        const res = await fetch('/api/scans', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '扫描任务执行失败');
+
+        state.selectedJobId = data.job.id;
+        document.getElementById('clearJobFilterBtn').style.display = 'inline-flex';
+        showToast(
+          `任务 ${data.job.id} 完成：扫描 ${data.job.totalFilesScanned} 份文档，真实暴露 TP=${data.job.truePositives}，AI 拦截误报 FP=${data.job.falsePositives}，有效目标=${data.job.activeTargetsFound}`
+        );
+        await loadAll();
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        btns.forEach((b) => { b.disabled = false; });
+        submitBtn.textContent = prevText;
+      }
+    }
+
+    document.getElementById('scanForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await executeScan({
+        sourceType: document.getElementById('sourceType').value,
+        target: document.getElementById('targetInput').value.trim() || undefined,
+        verificationMode: document.getElementById('verifyMode').value
+      });
+    });
+
+    const quickBenchmark = async () => {
+      document.getElementById('sourceType').value = 'benchmark-lab';
+      document.getElementById('targetInput').value = '';
+      await executeScan({
+        sourceType: 'benchmark-lab',
+        verificationMode: document.getElementById('verifyMode').value
+      });
+    };
+
+    document.getElementById('heroBenchmarkBtn').addEventListener('click', quickBenchmark);
+    document.getElementById('navQuickScanBtn').addEventListener('click', quickBenchmark);
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const q = state.selectedJobId ? `&jobId=${encodeURIComponent(state.selectedJobId)}` : '';
+      window.location.href = `/api/export?format=csv${q}`;
+    });
+
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const q = state.selectedJobId ? `&jobId=${encodeURIComponent(state.selectedJobId)}` : '';
+      window.location.href = `/api/export?format=json${q}`;
+    });
+
+    document.getElementById('clearJobFilterBtn').addEventListener('click', () => {
+      state.selectedJobId = '';
+      document.getElementById('clearJobFilterBtn').style.display = 'none';
+      loadFindings();
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', loadAll);
+    document.getElementById('filterVerdict').addEventListener('change', loadFindings);
+    document.getElementById('filterType').addEventListener('change', loadFindings);
+
+    loadAll();
+  </script>
+</body>
+</html>

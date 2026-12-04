@@ -1,0 +1,16 @@
+{
+  "id": "okx-exchange",
+  "name": "OKX Read-Only API Verifier",
+  "category": "exchange",
+  "version": "1.0.0",
+  "description": "Strictly read-only OKX Demo/Mainnet API credential validation, account equity summary, and permission scope auditor.",
+  "readOnly": true,
+  "supportedSecretTypes": [
+    "okx_api_pair"
+  ],
+  "capabilities": [
+    "okx-v5-hmac-readonly-auth",
+    "simulated-trading-header-support",
+    "account-equity-and-permission-audit"
+  ]
+}

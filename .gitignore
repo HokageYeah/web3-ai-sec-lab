@@ -1,0 +1,31 @@
+# Dependencies & builds
+node_modules/
+dist/
+coverage/
+
+# Environment & secrets (NEVER commit real keys)
+.env
+.env.*
+!.env.example
+
+# Runtime data & SQLite databases
+data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+exports/
+
+# Standalone TRON subproject runtime outputs & local deps
+chains/tron/standalone/node_modules/
+chains/tron/standalone/found_wallets.json
+chains/tron/standalone/generator_stats.json
+chains/tron/standalone/wallets.json
+chains/tron/standalone/stats.json
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

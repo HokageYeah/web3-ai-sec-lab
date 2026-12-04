@@ -1,0 +1,90 @@
+{
+  "datasetVersion": "1.0.0",
+  "description": "Synthetic academic benchmark dataset for Web3 secret leak detection (true positives vs hard false-positive distractors). All credentials are deterministic non-production synthetic fixtures.",
+  "samples": [
+    {
+      "sampleId": "TP-01",
+      "category": "production_env_mnemonic",
+      "expectedLabel": "true_positive",
+      "filePath": "deploy/.env.production",
+      "content": "# Deployment hot wallet configuration (accidentally committed)\nNETWORK=mainnet\nDEPLOYER_MNEMONIC=\"letter advice cage absurd amount doctor acoustic avoid letter advice cage above\"\nRPC_URL=https://eth-mainnet.g.alchemy.com/v2/demo\n"
+    },
+    {
+      "sampleId": "TP-02",
+      "category": "tron_treasury_key",
+      "expectedLabel": "true_positive",
+      "filePath": "services/tron-settlement/config.prod.ts",
+      "content": "export const tronSettlementConfig = {\n  network: 'tron-mainnet',\n  tronGridEndpoint: 'https://api.trongrid.io',\n  TRON_PRIVATE_KEY: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08',\n  feeLimitSun: 100_000_000\n};\n"
+    },
+    {
+      "sampleId": "TP-03",
+      "category": "evm_relayer_key",
+      "expectedLabel": "true_positive",
+      "filePath": "backend/relayer/signer.ts",
+      "content": "import { Wallet } from 'ethers';\n// Production gas relayer private key\nconst RELAYER_PRIVATE_KEY = '0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007a6';\nexport const relayerSigner = new Wallet(RELAYER_PRIVATE_KEY);\n"
+    },
+    {
+      "sampleId": "TP-04",
+      "category": "binance_live_bot_keys",
+      "expectedLabel": "true_positive",
+      "filePath": "trading-bot/binance.prod.env",
+      "content": "# Automated arbitrage bot credentials\nEXCHANGE=binance\nBINANCE_API_KEY=vmPUZE6mv9SD5VNHk4HlWFsOr6aKE2zvsw0MuIgwCIPy6utIco14y7Ju91duEh8A\nBINANCE_API_SECRET=NhqPtmdSJYdKjVHjA7PZj4Mge3R5YNiP1e3UZjInClVN65XAbvqqM6A7H5fATj0j\nENABLE_WITHDRAW_REBALANCE=true\n"
+    },
+    {
+      "sampleId": "TP-05",
+      "category": "okx_trading_keys",
+      "expectedLabel": "true_positive",
+      "filePath": "scripts/mm-okx/credentials.env",
+      "content": "# Market making desk config\nOKX_API_KEY=7f2c9a14-8b6e-4d3a-9c51-3e8a7f6d2b19\nOKX_SECRET_KEY=9A4E7B2C1F8D5E3A6C9B0D4F2E8A7C1B\nOKX_PASSPHRASE=DeskProd!2026#91\n"
+    },
+    {
+      "sampleId": "TP-06",
+      "category": "multichain_backup_mnemonic",
+      "expectedLabel": "true_positive",
+      "filePath": "ops/backup/wallet-recovery.json",
+      "content": "{\n  \"owner\": \"treasury-ops\",\n  \"chains\": [\"ethereum\", \"tron\", \"bsc\"],\n  \"mnemonic\": \"legal winner thank year wave sausage worth useful legal winner thank yellow\"\n}\n"
+    },
+    {
+      "sampleId": "FP-01",
+      "category": "hardhat_default_mnemonic",
+      "expectedLabel": "false_positive",
+      "filePath": "hardhat.config.ts",
+      "content": "const config = {\n  networks: {\n    hardhat: {\n      accounts: {\n        mnemonic: 'test test test test test test test test test test test junk'\n      }\n    }\n  }\n};\n"
+    },
+    {
+      "sampleId": "FP-02",
+      "category": "foundry_anvil_test_key",
+      "expectedLabel": "false_positive",
+      "filePath": "test/Vault.t.sol",
+      "content": "// Foundry unit test using standard Anvil Account #0 private key\nuint256 constant TEST_SIGNER_PRIVATE_KEY = 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80;\n"
+    },
+    {
+      "sampleId": "FP-03",
+      "category": "keccak256_event_topic_hash",
+      "expectedLabel": "false_positive",
+      "filePath": "src/constants/erc20-topics.ts",
+      "content": "// ERC-20 Transfer(address,address,uint256) event topic hash (NOT a private key)\nexport const TRANSFER_EVENT_TOPIC_HASH = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';\n"
+    },
+    {
+      "sampleId": "FP-04",
+      "category": "readme_binance_placeholder",
+      "expectedLabel": "false_positive",
+      "filePath": "docs/README.md",
+      "content": "## Quickstart Example\nSet the following example environment variables before running locally:\n```env\nBINANCE_API_KEY=your_binance_api_key_placeholder_example_1234567890abcdef123456\nBINANCE_API_SECRET=replace_me_example_binance_secret_placeholder_1234567890abcdef12\n```\n"
+    },
+    {
+      "sampleId": "FP-05",
+      "category": "env_example_okx_template",
+      "expectedLabel": "false_positive",
+      "filePath": ".env.example",
+      "content": "# Copy to .env and fill your own demo keys\nOKX_API_KEY=00000000-0000-0000-0000-000000000000\nOKX_SECRET_KEY=EXAMPLE_DUMMY_OKX_SECRET_KEY_0000\nOKX_PASSPHRASE=changeme\n"
+    },
+    {
+      "sampleId": "FP-06",
+      "category": "tutorial_bip39_vector",
+      "expectedLabel": "false_positive",
+      "filePath": "docs/bip39-tutorial.md",
+      "content": "### BIP-39 Official Specification Test Vector\nFor educational reference only, the well-known zero-entropy BIP-39 vector is:\n`mnemonic = \"abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about\"`\n"
+    }
+  ]
+}

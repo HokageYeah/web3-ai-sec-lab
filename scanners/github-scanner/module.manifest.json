@@ -1,0 +1,21 @@
+{
+  "id": "github-scanner",
+  "name": "Authorized GitHub & Benchmark Scanner",
+  "category": "scanner",
+  "version": "1.0.0",
+  "description": "Collects code and config files from synthetic benchmark datasets, allowlisted local directories, or explicitly allowlisted self-owned GitHub repositories.",
+  "readOnly": true,
+  "supportedSecretTypes": [
+    "bip39_mnemonic",
+    "evm_private_key",
+    "tron_private_key",
+    "binance_api_pair",
+    "okx_api_pair",
+    "generic_hex_secret"
+  ],
+  "capabilities": [
+    "benchmark-lab-loader",
+    "allowlisted-local-fs-scan",
+    "allowlisted-github-repo-scan"
+  ]
+}

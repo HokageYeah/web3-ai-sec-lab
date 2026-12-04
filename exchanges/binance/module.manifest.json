@@ -1,0 +1,16 @@
+{
+  "id": "binance-exchange",
+  "name": "Binance (BN) Read-Only API Verifier",
+  "category": "exchange",
+  "version": "1.0.0",
+  "description": "Strictly read-only Binance Testnet/Mainnet API credential liveness, spot balance summary, and API permission risk scope auditor.",
+  "readOnly": true,
+  "supportedSecretTypes": [
+    "binance_api_pair"
+  ],
+  "capabilities": [
+    "hmac-sha256-readonly-auth",
+    "spot-account-balance-summary",
+    "api-permission-scope-audit"
+  ]
+}

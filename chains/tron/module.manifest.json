@@ -1,0 +1,17 @@
+{
+  "id": "tron-chain",
+  "name": "TRON Chain Read-Only Verifier & Standalone Aggregator",
+  "category": "chain",
+  "version": "1.0.0",
+  "description": "Offline BIP-44 TRON address derivation, strictly read-only TronGrid balance lookup, and optional HTTP aggregation for chains/tron/standalone (:2999).",
+  "readOnly": true,
+  "supportedSecretTypes": [
+    "bip39_mnemonic",
+    "tron_private_key"
+  ],
+  "capabilities": [
+    "bip44-tron-derivation",
+    "trongrid-readonly-balance",
+    "standalone-tron-http-aggregation"
+  ]
+}

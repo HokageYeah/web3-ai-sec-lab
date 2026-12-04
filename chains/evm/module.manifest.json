@@ -1,0 +1,17 @@
+{
+  "id": "evm-chain",
+  "name": "EVM Multi-Chain Read-Only Verifier",
+  "category": "chain",
+  "version": "1.0.0",
+  "description": "Offline BIP-44 EVM address derivation and strictly read-only balance and nonce verification for Ethereum, Sepolia, and BSC.",
+  "readOnly": true,
+  "supportedSecretTypes": [
+    "bip39_mnemonic",
+    "evm_private_key"
+  ],
+  "capabilities": [
+    "bip44-evm-derivation",
+    "eth-get-balance-readonly",
+    "eth-get-tx-count-readonly"
+  ]
+}
